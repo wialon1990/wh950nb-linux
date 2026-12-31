@@ -1,0 +1,15 @@
+[Desktop Entry]
+Version=1.0
+Name=WH950NB
+GenericName=Edifier headphone controls
+GenericName[ru]=Управление наушниками Edifier
+Comment=Adjust the equalizer, check battery status and control noise cancellation
+Comment[ru]=Эквалайзер, заряд и шумоподавление
+Type=Application
+Exec=/usr/bin/wh950nb
+Icon=wh950nb
+StartupWMClass=local.wh950nb.Control
+Categories=AudioVideo;Audio;Mixer;
+Keywords=Edifier;EQ;WH950NB;headphones;Bluetooth;ANC;
+Keywords[ru]=Edifier;EQ;WH950NB;наушники;эквалайзер;шумоподавление;
+Terminal=false

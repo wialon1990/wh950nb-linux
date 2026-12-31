@@ -1,0 +1,53 @@
+-- WH950NB. Цепочка существует только при наличии стереовыхода Bluetooth.
+-- После усиления общий лимитер ограничивает оба канала синхронно.
+-- Параметры фильтров и путь к лимитеру LADSPA 1913 подставляет audio.graph.
+local graph = [===[
+{
+  node.description = "WH950NB · Эквалайзер"
+  media.name = "WH950NB · Эквалайзер"
+  audio.channels = 2
+  audio.position = [ FL FR ]
+  filter.graph = {
+@FILTERS@
+    inputs = [ "subL:In" "subR:In" ]
+    outputs = [ "peak:Output 1" "peak:Output 2" ]
+  }
+  capture.props = {
+    node.name = "eq.wh950nb.rock_blues"
+    media.class = "Audio/Sink"
+    node.virtual = true
+    priority.session = 700
+    device.icon-name = "audio-headphones"
+  }
+  playback.props = {
+    node.name = "eq.wh950nb.to_headphones"
+    target.object = "@TARGET@"
+    node.passive = true
+    node.dont-reconnect = true
+    node.dont-fallback = true
+    node.dont-move = true
+    stream.dont-remix = true
+  }
+}
+]===]
+-- Ссылки удерживают модули до отключения соответствующих аудиовыходов.
+local active = {}
+headphones = ObjectManager {
+  Interest {
+    type = "node",
+    Constraint { "media.class", "=", "Audio/Sink", type = "pw-global" },
+    Constraint { "node.name", "matches", "@PREFIX@*", type = "pw-global" },
+    Constraint { "api.bluez5.profile", "=", "a2dp-sink", type = "pw" },
+  }
+}
+-- Реальный суффикс имени выхода известен только после подключения A2DP.
+headphones:connect("object-added", function (_, node)
+  local id = node["global-properties"]["object.id"]
+  local target = node.properties["node.name"]
+  active[id] = LocalModule("libpipewire-module-filter-chain", (graph:gsub("@TARGET@", target)), {})
+end)
+-- Снятие ссылки освобождает фильтр и виртуальный выход вместе с ним.
+headphones:connect("object-removed", function (_, node)
+  active[node["global-properties"]["object.id"]] = nil
+end)
+headphones:activate()

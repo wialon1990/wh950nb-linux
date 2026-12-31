@@ -1,0 +1,30 @@
+name: Сообщить об ошибке
+description: Сбой панели, звука, индикатора или управления шумом
+body:
+  - type: markdown
+    attributes:
+      value: Перед отправкой уберите имена пользователей и устройств, адреса Bluetooth и домашние пути.
+  - type: input
+    id: system
+    attributes:
+      label: Версии Ubuntu, WirePlumber и WH950NB Linux
+      placeholder: Ubuntu 24.04, WirePlumber 0.4.17, WH950NB Linux 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Как установлено приложение
+      options:
+        - Пакет deb
+        - Отдельный ELF
+        - Из исходников
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Как воспроизвести ошибку
+      description: Перечислите шаги, ожидаемый результат и что произошло на самом деле.
+    validations:
+      required: true

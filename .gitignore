@@ -1,0 +1,19 @@
+# Python, local tooling and temporary build products
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+# Private per-device data and user-specific resources
+profiles.json
+device.json
+*.lua
+*.so
+*.typelib
+*.log
+*.deb
+.env*
+*.local

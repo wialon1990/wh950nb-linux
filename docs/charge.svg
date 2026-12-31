@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 156" width="780" height="156">
+<rect width="780" height="156" rx="22" fill="#11191e"/>
+<g transform="translate(33 20) scale(.74)">
+<defs>
+  <linearGradient id="icon0-fill" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#87ffdc"/><stop offset="1" stop-color="#35dca8"/>
+  </linearGradient>
+  <clipPath id="icon0-clip"><circle cx="50" cy="50" r="47"/></clipPath>
+</defs>
+<circle cx="50" cy="50" r="48" fill="#9aabb9" stroke="#17212a" stroke-width="3"/>
+<rect x="0" y="3.00" width="100" height="94.00" fill="url(#icon0-fill)" clip-path="url(#icon0-clip)"/>
+<circle cx="50" cy="50" r="46" fill="none" stroke="#87ffdc" stroke-width="4"/>
+
+<g fill="#10171e" stroke="#10171e">
+  <path d="M22 60V48a28 28 0 0 1 56 0v12" fill="none" stroke-width="9" stroke-linecap="round"/>
+  <rect x="16" y="48" width="22" height="32" rx="9" transform="rotate(-12 27 64)"/>
+  <rect x="62" y="48" width="22" height="32" rx="9" transform="rotate(12 73 64)"/>
+</g>
+
+</g>
+<text x="70" y="127" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#dbede8" text-anchor="middle">100%</text>
+<g transform="translate(161 20) scale(.74)">
+<defs>
+  <linearGradient id="icon1-fill" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#87ffdc"/><stop offset="1" stop-color="#35dca8"/>
+  </linearGradient>
+  <clipPath id="icon1-clip"><circle cx="50" cy="50" r="47"/></clipPath>
+</defs>
+<circle cx="50" cy="50" r="48" fill="#9aabb9" stroke="#17212a" stroke-width="3"/>
+<rect x="0" y="35.90" width="100" height="61.10" fill="url(#icon1-fill)" clip-path="url(#icon1-clip)"/>
+<circle cx="50" cy="50" r="46" fill="none" stroke="#87ffdc" stroke-width="4"/>
+
+<g fill="#10171e" stroke="#10171e">
+  <path d="M22 60V48a28 28 0 0 1 56 0v12" fill="none" stroke-width="9" stroke-linecap="round"/>
+  <rect x="16" y="48" width="22" height="32" rx="9" transform="rotate(-12 27 64)"/>
+  <rect x="62" y="48" width="22" height="32" rx="9" transform="rotate(12 73 64)"/>
+</g>
+
+</g>
+<text x="198" y="127" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#dbede8" text-anchor="middle">65%</text>
+<g transform="translate(289 20) scale(.74)">
+<defs>
+  <linearGradient id="icon2-fill" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#ffe29d"/><stop offset="1" stop-color="#ffad42"/>
+  </linearGradient>
+  <clipPath id="icon2-clip"><circle cx="50" cy="50" r="47"/></clipPath>
+</defs>
+<circle cx="50" cy="50" r="48" fill="#9aabb9" stroke="#17212a" stroke-width="3"/>
+<rect x="0" y="73.50" width="100" height="23.50" fill="url(#icon2-fill)" clip-path="url(#icon2-clip)"/>
+<circle cx="50" cy="50" r="46" fill="none" stroke="#ffe29d" stroke-width="4"/>
+
+<g fill="#10171e" stroke="#10171e">
+  <path d="M22 60V48a28 28 0 0 1 56 0v12" fill="none" stroke-width="9" stroke-linecap="round"/>
+  <rect x="16" y="48" width="22" height="32" rx="9" transform="rotate(-12 27 64)"/>
+  <rect x="62" y="48" width="22" height="32" rx="9" transform="rotate(12 73 64)"/>
+</g>
+
+</g>
+<text x="326" y="127" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#dbede8" text-anchor="middle">25%</text>
+<g transform="translate(417 20) scale(.74)">
+<defs>
+  <linearGradient id="icon3-fill" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#ff9790"/><stop offset="1" stop-color="#ff6257"/>
+  </linearGradient>
+  <clipPath id="icon3-clip"><circle cx="50" cy="50" r="47"/></clipPath>
+</defs>
+<circle cx="50" cy="50" r="48" fill="#9aabb9" stroke="#17212a" stroke-width="3"/>
+<rect x="0" y="89.48" width="100" height="7.52" fill="url(#icon3-fill)" clip-path="url(#icon3-clip)"/>
+<circle cx="50" cy="50" r="46" fill="none" stroke="#ff9790" stroke-width="4"/>
+
+<g fill="#10171e" stroke="#10171e">
+  <path d="M22 60V48a28 28 0 0 1 56 0v12" fill="none" stroke-width="9" stroke-linecap="round"/>
+  <rect x="16" y="48" width="22" height="32" rx="9" transform="rotate(-12 27 64)"/>
+  <rect x="62" y="48" width="22" height="32" rx="9" transform="rotate(12 73 64)"/>
+</g>
+<circle cx="50" cy="64" r="8" fill="#ff5346" stroke="#371513" stroke-width="3"/>
+</g>
+<text x="454" y="127" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#dbede8" text-anchor="middle">8%</text>
+<g transform="translate(545 20) scale(.74)">
+<defs>
+  <linearGradient id="icon4-fill" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#87ffdc"/><stop offset="1" stop-color="#35dca8"/>
+  </linearGradient>
+  <clipPath id="icon4-clip"><circle cx="50" cy="50" r="47"/></clipPath>
+</defs>
+<circle cx="50" cy="50" r="48" fill="#9aabb9" stroke="#17212a" stroke-width="3"/>
+
+<circle cx="50" cy="50" r="46" fill="none" stroke="#e0e6ee" stroke-width="4"/>
+
+<g fill="#10171e" stroke="#10171e">
+  <path d="M22 60V48a28 28 0 0 1 56 0v12" fill="none" stroke-width="9" stroke-linecap="round"/>
+  <rect x="16" y="48" width="22" height="32" rx="9" transform="rotate(-12 27 64)"/>
+  <rect x="62" y="48" width="22" height="32" rx="9" transform="rotate(12 73 64)"/>
+</g>
+<path d="M43 45a7 7 0 1 1 10 6q-3 2-3 6m0 10v1" fill="none" stroke="#10171e" stroke-width="6" stroke-linecap="round"/>
+</g>
+<text x="582" y="127" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#dbede8" text-anchor="middle">Нет данных</text>
+<g transform="translate(673 20) scale(.74)">
+<defs>
+  <linearGradient id="icon5-fill" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#87ffdc"/><stop offset="1" stop-color="#35dca8"/>
+  </linearGradient>
+  <clipPath id="icon5-clip"><circle cx="50" cy="50" r="47"/></clipPath>
+</defs>
+<circle cx="50" cy="50" r="48" fill="#a6afb9" stroke="#17212a" stroke-width="3"/>
+
+<circle cx="50" cy="50" r="46" fill="none" stroke="#e0e6ee" stroke-width="4"/>
+
+<g fill="#10171e" stroke="#10171e">
+  <path d="M22 60V48a28 28 0 0 1 56 0v12" fill="none" stroke-width="9" stroke-linecap="round"/>
+  <rect x="16" y="48" width="22" height="32" rx="9" transform="rotate(-12 27 64)"/>
+  <rect x="62" y="48" width="22" height="32" rx="9" transform="rotate(12 73 64)"/>
+</g>
+<path d="M23 78L77 22" stroke="#a6afb9" stroke-width="17" stroke-linecap="round"/><path d="M23 78L77 22" stroke="#263345" stroke-width="8" stroke-linecap="round"/>
+</g>
+<text x="710" y="127" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#dbede8" text-anchor="middle">Нет связи</text>
+</svg>
