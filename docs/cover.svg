@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="400" viewBox="0 0 1280 400">
+  <title>WH950NB Linux · Управление наушниками Edifier</title>
+  <defs>
+    <radialGradient id="night" cx=".80" cy=".44" r=".85">
+      <stop stop-color="#205149"/><stop offset=".41" stop-color="#112729"/><stop offset="1" stop-color="#0d141a"/>
+    </radialGradient>
+    <linearGradient id="mint" x2=".52" y2="1">
+      <stop stop-color="#b8ffe5"/><stop offset=".65" stop-color="#66e4be"/><stop offset="1" stop-color="#29c5a6"/>
+    </linearGradient>
+    <linearGradient id="foam" x1="0" x2="1">
+      <stop stop-color="#10161a"/><stop offset=".26" stop-color="#384247"/><stop offset=".74" stop-color="#283338"/><stop offset="1" stop-color="#11161a"/>
+    </linearGradient>
+    <linearGradient id="case" x1="0" x2="1" y1=".1" y2=".35">
+      <stop stop-color="#516067"/><stop offset=".32" stop-color="#263137"/><stop offset="1" stop-color="#0d1418"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" x2="0" y2="1">
+      <stop stop-color="#56636c"/><stop offset=".54" stop-color="#202931"/><stop offset="1" stop-color="#0b1116"/>
+    </linearGradient>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1.15" fill="#70cbb8" opacity=".17"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1280" height="400" rx="30"/></clipPath>
+    <!-- Левая чашка с раздельными ободом, корпусом и амбушюром. Правая зеркальна. -->
+    <g id="cup" transform="translate(-83 53) rotate(-22)">
+      <rect x="-33" y="-60" width="39" height="115" rx="19" fill="#111a1d"/>
+      <rect x="-31" y="-57" width="35" height="109" rx="18" fill="url(#case)"/>
+      <rect x="-12" y="-67" width="17" height="128" rx="8" fill="#0e151a"/>
+      <rect x="-9" y="-65" width="10" height="123" rx="5" fill="url(#shine)"/>
+      <rect x="0" y="-64" width="45" height="124" rx="21" fill="#10171a"/>
+      <rect x="3" y="-62" width="40" height="118" rx="19" fill="url(#foam)"/>
+      <path d="M17 -58Q7 -55 7 -37V33" fill="none" stroke="#7e8e92" stroke-width="1.8" opacity=".6"/>
+      <path d="M-7 -52V45" stroke="#e1c08e" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="-22" cy="17" r="2.2" fill="#79f0cd"/>
+    </g>
+    <path id="wave" d="M0 0v1m10 -5v9m10 -16v22m10 -26v30m10 -45v60m10 -47v34m10 -28v22m10 -34v46m10 -64v82m10 -108v134m10 -114v94m10 -78v62m10 -52v42m10 -30v18m10 -27v36m10 -43v50m10 -38v26m10 -20v14m10 -10v6" stroke="#64edc8" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="400" fill="url(#night)"/>
+    <rect x="800" width="480" height="400" fill="url(#dots)"/>
+    <!-- Спектр остаётся за пределами заголовка. -->
+    <g transform="translate(1026 200)">
+      <g opacity=".52"><use xlink:href="#wave" x="-232"/><use xlink:href="#wave" transform="scale(-1 1) translate(-255 0)"/></g>
+      <circle r="192" stroke="#83e9d2" stroke-opacity=".12" fill="none"/>
+      <circle r="174" stroke="#93ffe0" stroke-opacity=".4" stroke-width="6" stroke-dasharray="1.5 9.43" fill="none"/>
+      <circle r="153" fill="#162c2d" stroke="#6cfbd4" stroke-opacity=".35" stroke-width="2"/>
+      <circle r="146" fill="url(#mint)"/>
+      <path d="M-105 32C-146 -173 146 -173 105 32" fill="none" stroke="#10151a" stroke-width="25" stroke-linecap="round"/>
+      <path d="M-105 27C-146 -174 146 -174 105 27" fill="none" stroke="url(#shine)" stroke-width="17"/>
+      <path d="M-105 -36C-80 -145 80 -145 105 -36" fill="none" stroke="#849397" stroke-width="2.5" opacity=".7"/>
+      <path d="M-99 -24L-103 6M99 -24L103 6" stroke="#e6cc9a" stroke-width="2" fill="none"/>
+      <use xlink:href="#cup"/><use xlink:href="#cup" transform="scale(-1 1)"/>
+    </g>
+    <g font-family="DejaVu Sans, sans-serif">
+      <path d="M73 79v10m10 -20v30m10 -37v44m10 -33v22m10 -16v10" stroke="#7bf3ce" stroke-width="5" stroke-linecap="round"/>
+      <text x="139" y="93" fill="#a9bfc0" font-size="24" font-weight="bold" letter-spacing="6">EDIFIER</text>
+      <text x="65" y="207" font-size="80" font-weight="bold" letter-spacing="-4" fill="#f3faf9">WH950NB<tspan dx="20" fill="#7cf2cf">Linux</tspan></text>
+      <text x="71" y="269" fill="#d5e2e4" font-size="26">Заряд в трее · Шумоподавление · Эквалайзер</text>
+      <g transform="translate(72 313)" font-family="DejaVu Sans Mono, monospace" font-size="19" fill="#97b4b9">
+        <circle cx="6" cy="9" r="6" fill="#73eec9"/>
+        <text x="26" y="16">Ubuntu 24.04 LTS   /   x86-64   /   PipeWire</text>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -99,9 +99,10 @@ def package(work):
     (control / "control").write_text(f"""Package: wh950nb
 Version: {VERSION}
 Architecture: amd64
+Homepage: https://github.com/wialon1990/wh950nb-linux
 Section: sound
 Priority: optional
-Maintainer: WH950NB Linux contributors <maintainers@wh950nb.invalid>
+Maintainer: WH950NB Linux contributors <191754864+wialon1990@users.noreply.github.com>
 Depends: {DEPS}
 Recommends: gnome-shell-extension-appindicator | plasma-workspace
 Description: Unofficial Edifier WH950NB controls for Ubuntu
