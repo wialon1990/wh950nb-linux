@@ -2,6 +2,7 @@
 """Окно WH950NB, системный индикатор и диспетчер фоновых операций GTK."""
 
 import os
+from dataclasses import replace
 import sys
 import time
 import logging
@@ -12,6 +13,8 @@ import audio
 import bundle
 import device
 import indicator
+import features
+import ldac
 import setup_filter
 from edifier import MODES, noise
 
@@ -128,6 +131,185 @@ X-GNOME-Autostart-Delay=4
         AUTO.unlink(missing_ok=True)
 
 
+class DevicePane(Gtk.Box):
+    """Отдельная вкладка настроек электроники наушников и качества передачи."""
+
+    def __init__(self, ctrl):
+        """Карточки разделяют фильтры наушников, параметры Bluetooth и автоматизацию."""
+        super().__init__(orientation=V, spacing=12)
+        self.ctrl = ctrl
+        self.groups = {}
+        self.block = False
+        hardware = card(self, 12)
+        title = row(hardware)
+        pack(title, label("Звук наушников", "heading"), True)
+        self.version = pack(title, label("Прошивка —", "secondary"))
+        self.sync = pack(
+            title,
+            action(
+                "",
+                ctrl.details,
+                "view-refresh-symbolic",
+                "slim",
+                "Прочитать настройки с наушников",
+            ),
+        )
+        self.buttons(hardware, "scene", "Режим", features.SCENES)
+        self.buttons(hardware, "preset", "Встроенный EQ", features.PRESETS)
+        self.buttons(hardware, "level", "Сила ANC", {n: str(n) for n in range(1, 9)})
+        self.groups["preset"][4].set_tooltip_text(
+            "Выбрать пользовательский пресет, сохранённый в наушниках через приложение Edifier."
+        )
+        self.groups["scene"][2].set_tooltip_text(
+            "В зависимости от ревизии это режим кино или пространственного звука."
+        )
+        self.hint = pack(hardware, label("", "secondary"))
+        self.hint.set_line_wrap(True)
+        wireless = card(self, 10)
+        title = row(wireless)
+        pack(title, label("Bluetooth", "heading"), True)
+        self.quality = pack(title, label("", "level"))
+        self.buttons(wireless, "quality", "LDAC, кбит/с", ldac.QUALITIES)
+        for b in self.groups["quality"].values():
+            b.set_tooltip_text(
+                "Перезапустит WirePlumber. Звук может ненадолго прерваться."
+            )
+        line = row(wireless)
+        pack(line, label("Подключение к двум устройствам"), True)
+        self.dual = pack(line, self.toggle("dual", "Два устройства"))
+        self.dual.set_tooltip_text(
+            "Изменение Multipoint может прервать связь. Переподключите WH950NB, если потребуется."
+        )
+        schedule = card(self, 11)
+        top = row(schedule)
+        pack(top, label("Автоматизация", "heading"), True)
+        self.left = pack(top, label("", "secondary"))
+        self.timer_row = row(schedule, 7)
+        self.timer_key = None
+        self.timer_options(1)
+        for key, text in [
+            ("separate", "Раздельные профили эквалайзера с ANC и без него"),
+            ("alerts", "Предупреждать о заряде на 20% и 10%"),
+        ]:
+            line = row(schedule)
+            pack(line, label(text), True)
+            setattr(self, key, pack(line, self.toggle(key, text)))
+
+    def buttons(self, parent, key, title, values, line=None):
+        """Проставляем индексы явно, чтобы перевод надписей не влиял на протокол."""
+        line = line if line is not None else row(parent, 7)
+        caption = pack(line, label(title))
+        caption.set_size_request(118, -1)
+        group = pack(line, Gtk.Box(orientation=H, spacing=5), True)
+        group.set_homogeneous(True)
+        self.groups[key] = {}
+        for value, text in values.items():
+            button = action(text, lambda v=value: self.select(key, v), cls="option")
+            button.get_accessible().set_name(title + " " + text)
+            self.groups[key][value] = pack(group, button, True)
+
+    def timer_options(self, group):
+        """Список интервалов приходит из профиля прошивки конкретного экземпляра."""
+        if self.timer_key == group:
+            return
+        self.timer_key = group
+        for child in self.timer_row.get_children():
+            child.destroy()
+        values = {0: "Выкл.", **{m: str(m) for m in features.MINUTES.get(group, ())}}
+        self.buttons(None, "timer", "Таймер, мин", values, self.timer_row)
+        self.timer_row.show_all()
+
+    def toggle(self, key, title):
+        """Переключатель подтверждает фактический результат вместо догадки по нажатию."""
+        w = Gtk.Switch()
+        w.set_valign(CENTER)
+        w.get_accessible().set_name(title)
+        w.connect("state-set", lambda _, v: self.select(key, int(v)))
+        return w
+
+    def select(self, key, value):
+        """Локальные изменения и команды устройства идут по независимым каналам."""
+        if self.block:
+            return False
+        c = self.ctrl
+        if key in ("alerts", "separate"):
+            setattr(c.settings, key, bool(value))
+            if key == "separate":
+                c.settings.switch(c.mode)
+            c.change()
+            c.status()
+        elif key == "quality":
+            c.set_quality(value)
+        else:
+            c.details(key, value)
+        return True
+
+    def show_state(self):
+        """Режимы с отсутствующим или устаревшим ответом недоступны для записи."""
+        c = self.ctrl
+        s = c.hardware
+        self.block = True
+        self.timer_options(s.timer_group or 1)
+        cached = c.last_firmware + " · ранее" if c.last_firmware else "—"
+        self.version.set_text("Прошивка  " + (s.firmware or cached))
+        self.sync.set_sensitive(c.connected and not c.busy and not c.reloading)
+        active = (
+            c.connected
+            and not c.busy
+            and not c.connecting
+            and not c.writing
+            and not c.reloading
+        )
+        for key, buttons in self.groups.items():
+            value = c.quality if key == "quality" else getattr(s, key)
+            enabled = (
+                not c.reloading and not c.busy
+                if key == "quality"
+                else active and value is not None
+            )
+            if key == "level":
+                enabled = enabled and c.mode == 1
+            if key == "timer":
+                enabled = enabled and s.timer_group in features.MINUTES
+            for num, b in buttons.items():
+                b.set_sensitive(enabled)
+                style(b, "chosen", value == num and (key != "level" or c.mode == 1))
+        self.dual.set_sensitive(active and s.dual is not None)
+        for w, v in [
+            (self.dual, s.dual),
+            (self.alerts, c.settings.alerts),
+            (self.separate, c.settings.separate),
+        ]:
+            w.set_active(bool(v))
+            w.set_state(bool(v))
+        self.hint.set_text(
+            "Нет подключения. Включите WH950NB рядом с компьютером."
+            if not c.connected
+            else "Читаю настройки…"
+            if c.busy
+            else "Включите шумоподавление на вкладке «Звук», чтобы менять его силу."
+            if c.mode != 1
+            else "Наушники не сообщили уровень ANC. Нажмите обновление."
+            if s.level is None
+            else "Встроенный EQ действует вместе с эквалайзером на компьютере."
+        )
+        self.quality.set_text(
+            "Применяю настройку…"
+            if c.reloading
+            else ldac.caption(c.sound, c.quality)
+            if c.sound.codec
+            else "После подключения A2DP"
+        )
+        self.left.set_text(
+            ("До выключения · " + str(s.timer) + " мин")
+            if s.timer
+            else "Таймер выключен"
+            if s.timer == 0
+            else "Таймер недоступен"
+        )
+        self.block = False
+
+
 class Panel(Gtk.ApplicationWindow):
     """Окно редактирует параметры, а доступ к наушникам поручает контроллеру."""
 
@@ -150,7 +332,18 @@ class Panel(Gtk.ApplicationWindow):
         )
         self.menu_anchor = bar.get_children()[0]
         layout = Gtk.Box(orientation=V, spacing=13)
-        self.add(layout)
+        # На небольшом экране регуляторы доступны прокруткой.
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_propagate_natural_height(True)
+        monitor = (
+            Gdk.Display.get_default().get_primary_monitor()
+            or Gdk.Display.get_default().get_monitor(0)
+        )
+        scroll.set_max_content_height(max(420, monitor.get_workarea().height - 108))
+        scroll.set_min_content_height(min(720, scroll.get_max_content_height()))
+        scroll.add(layout)
+        self.add(scroll)
         layout.set_margin_start(22)
         layout.set_margin_end(22)
         layout.set_margin_bottom(16)
@@ -185,7 +378,20 @@ class Panel(Gtk.ApplicationWindow):
         self.notice = pack(layout, label("", "error"))
         self.notice.set_line_wrap(True)
         self.notice.set_no_show_all(True)
-        modes = card(layout, 10)
+        self.stack = pack(layout, Gtk.Stack(), True)
+        self.tabs = {}
+        nav = Gtk.Box(orientation=H, spacing=5)
+        bar.set_custom_title(nav)
+        for name, text in [("sound", "Звук"), ("device", "Наушники")]:
+            self.tabs[name] = pack(
+                nav, action(text, lambda n=name: self.switch_page(n), cls="tab")
+            )
+        style(self.tabs["sound"], "chosen")
+        sound = Gtk.Box(orientation=V, spacing=13)
+        self.stack.add_named(sound, "sound")
+        self.extra = DevicePane(app)
+        self.stack.add_named(self.extra, "device")
+        modes = card(sound, 10)
         top = row(modes)
         pack(top, label("Управление шумом", "heading"), True)
         self.mode_status = pack(top, label("", "secondary"))
@@ -205,7 +411,7 @@ class Panel(Gtk.ApplicationWindow):
         for mode, text in MODES.items():
             b = action(text, lambda m=mode: app.refresh_mode(m), "", "choice")
             self.modes[mode] = pack(choices, b, True)
-        eq = card(layout, 12)
+        eq = card(sound, 12)
         top = row(eq)
         pack(top, label("Эквалайзер", "heading"))
         self.eqstate = pack(top, label("", "secondary"), True)
@@ -240,14 +446,22 @@ class Panel(Gtk.ApplicationWindow):
             "Усиление перед стереолимитером. Предел пиков −1 дБ."
         )
 
-        volume = card(layout, 4)
+        volume = card(sound, 4)
         self.volume, self.volume_text = slider(
             volume, "Громкость", 0, 100, 1, self.on_volume, "audio-volume-high-symbolic"
         )
         self.profile()
-        layout.show_all()
+        scroll.show_all()
         bar.show_all()
         self.hide()
+
+    def switch_page(self, page):
+        """Сохраняем общую шапку и обновляем настройки при открытии второй вкладки."""
+        self.stack.set_visible_child_name(page)
+        for name, w in self.tabs.items():
+            style(w, "chosen", name == page)
+        if page == "device":
+            self.ctrl.details()
 
     def key(self, _, event):
         """Escape скрывает окно. Индикатор и обработка звука остаются активны."""
@@ -292,9 +506,17 @@ class Panel(Gtk.ApplicationWindow):
         c = self.ctrl
         for key, w in self.modes.items():
             style(w, "chosen", c.mode == key and c.connected)
-            w.set_sensitive(c.connected and not c.writing)
-        self.sync.set_sensitive(c.connected and not c.querying)
-        self.mode_status.set_text(c.mode_msg if c.connected else "Нет связи")
+            w.set_sensitive(
+                c.connected and not c.writing and not c.busy and not c.reloading
+            )
+        self.sync.set_sensitive(
+            c.connected and not c.querying and not c.busy and not c.reloading
+        )
+        info = c.mode_msg
+        if not info and c.mode == 1 and c.hardware.level:
+            info = f"Сила ANC  ·  {c.hardware.level} / 8"
+        self.mode_status.set_text(info if c.connected else "Нет связи")
+        self.extra.show_state()
 
     def status(self):
         """Согласуем виджеты с последним снимком, не мешая движению ползунка."""
@@ -305,7 +527,7 @@ class Panel(Gtk.ApplicationWindow):
         if c.connected:
             details = ["Подключено"]
             if inf.codec:
-                details.append(inf.codec)
+                details.append(ldac.caption(inf, c.quality))
             if inf.rate:
                 details.append(f"{inf.rate / 1000:g} кГц".replace(".", ","))
         self.subtitle.set_text("  ·  ".join(details) if details else "Нет подключения")
@@ -325,15 +547,17 @@ class Panel(Gtk.ApplicationWindow):
             if c.connected
             else "Подключить"
         )
-        self.connection.set_sensitive(not c.connecting)
+        self.connection.set_sensitive(not c.connecting and not c.reloading)
         self.show_mode()
         active = bool(inf.ready and inf.eq == inf.default)
-        self.eq.set_sensitive(inf.ready and not c.routing)
+        self.eq.set_sensitive(inf.ready and not c.routing and not c.reloading)
         self.eq.set_active(active)
         self.eq.set_state(active)
         current = inf.default != 0 and inf.default in (inf.raw, inf.eq)
         self.eqstate.set_text(
-            "Гц  /  дБ"
+            ("С ANC" if c.settings.bank == "anc" else "Без ANC") + "  ·  Гц / дБ"
+            if active and c.settings.separate
+            else "Гц  /  дБ"
             if active
             else "Прямой звук"
             if inf.raw and current
@@ -373,7 +597,8 @@ class Tray:
         self.menu = menu = Gtk.Menu()
         self.title = item(menu, "WH950NB", c.open_window)
         menu.connect("show", lambda *_: c.refresh_mode())
-        item(menu, "Открыть эквалайзер", c.open_window)
+        item(menu, "Открыть эквалайзер", lambda: c.open_window("sound"))
+        item(menu, "Настройки наушников", lambda: c.open_window("device"))
         self.connect = item(menu, "Подключить", c.connect_device)
         menu.append(Gtk.SeparatorMenuItem())
         self.mode_items = {}
@@ -424,6 +649,11 @@ class Tray:
             c.mode,
             c.settings.profile,
             c.sound.codec,
+            c.sound.rate,
+            c.quality,
+            c.sound.quality,
+            c.busy,
+            c.reloading,
             c.sound.ready,
             c.sound.default,
             c.writing,
@@ -447,19 +677,21 @@ class Tray:
                 for x in [
                     "WH950NB",
                     charge,
-                    c.sound.codec if c.connected else "Нет связи",
+                    ldac.caption(c.sound, c.quality) if c.connected else "Нет связи",
                 ]
                 if x
             )
         )
         self.connect.set_label("Отключить" if c.connected else "Подключить")
-        self.connect.set_sensitive(not c.connecting)
+        self.connect.set_sensitive(not c.connecting and not c.reloading)
         for m, w in self.mode_items.items():
             w.set_label(
                 ("✓  " if m == c.mode and c.connected else "     ")
                 + (MODES[m] if m != 4 else "Обычный режим")
             )
-            w.set_sensitive(c.connected and not c.writing)
+            w.set_sensitive(
+                c.connected and not c.writing and not c.busy and not c.reloading
+            )
         for n, w in self.presets.items():
             w.set_label(("✓  " if n == c.settings.profile else "     ") + n)
         self.profile.set_label("Профиль · " + c.settings.profile)
@@ -468,7 +700,7 @@ class Tray:
             if c.sound.default == c.sound.eq and c.sound.eq
             else "Включить эквалайзер"
         )
-        self.bypass.set_sensitive(c.sound.ready and not c.routing)
+        self.bypass.set_sensitive(c.sound.ready and not c.routing and not c.reloading)
 
 
 class Controller(Gtk.Application):
@@ -499,6 +731,14 @@ class Controller(Gtk.Application):
         self.warning_timer = 0
         self.session = 0
         self.seen_filter = None
+        self.last_firmware = ""
+        self.alarm = features.LowBattery()
+        self.hardware = features.Status()
+        self.busy = self.reloading = False
+        self.quality = "auto"
+        self.last_details = 0
+        self.tried_ldac = False
+        self.bluetoothq = ThreadPoolExecutor(max_workers=1)
 
     def do_startup(self):
         """Проверяем устройство и службу, затем подписываемся на сигналы BlueZ."""
@@ -512,7 +752,9 @@ class Controller(Gtk.Application):
         try:
             if not onboarding.select("--choose-device" in sys.argv):
                 return
+            self.last_firmware = device.firmware()
             setup_filter.ensure(self.settings)
+            self.quality = ldac.preference()
         except Exception as exc:
             logging.exception("Ошибка запуска")
             onboarding.problem(exc)
@@ -548,12 +790,16 @@ class Controller(Gtk.Application):
             self.exit_app()
         elif "--toggle" in argv and self.window.get_visible():
             self.window.hide()
+        elif "--device" in argv:
+            self.open_window("device")
         elif "--tray" not in argv:
             self.open_window()
         return 0
 
-    def open_window(self):
+    def open_window(self, page=None):
         """При показе окна обновляем параметры, которые могли измениться на самих наушниках."""
+        if page:
+            self.window.switch_page(page)
         self.window.show()
         self.window.present()
         self.poll()
@@ -625,6 +871,86 @@ class Controller(Gtk.Application):
                 self.update_bluetooth()
                 self.poll()
 
+    def details(self, key=None, value=None):
+        """Чтение и подтверждённая запись через один последовательный канал RFCOMM."""
+        if not self.connected or self.busy or self.reloading:
+            return
+        self.busy = True
+        self.last_details = time.monotonic()
+        session = self.session
+        self.status()
+
+        def execute():
+            """Ни один запрос из предыдущего подключения не должен изменить новую пару."""
+            if session != self.session or not self.connected:
+                return None
+            if key is None:
+                return features.inspect()
+            return features.change(key, value)
+
+        def finish(result):
+            """Публикуем значения только после ответа устройства."""
+            self.busy = False
+            if session == self.session and self.connected:
+                if isinstance(result, features.Status):
+                    if key and not result.firmware:
+                        # При выборе уже активного значения возвращается сокращённый ответ.
+                        updates = dict(mode=result.mode, level=result.level)
+                        updates[key] = getattr(result, key)
+                        result = replace(self.hardware, **updates)
+                    if result.firmware and result.firmware != self.last_firmware:
+                        self.last_firmware = device.firmware(result.firmware)
+                    self.hardware = result
+                    self.last_mode = time.monotonic()
+                    self.accept_mode(result.mode)
+                    self.mode_msg = ""
+                else:
+                    # После сбоя старые параметры могут расходиться с состоянием пары.
+                    self.hardware = features.Status()
+                    self.warn(
+                        "Нет подтверждения от WH950NB. Закройте Edifier ConneX и обновите настройки."
+                    )
+                    if key:
+                        GLib.timeout_add(1400, self.details)
+            self.status()
+
+        self.perform(execute, finish, finish, self.bluetoothq)
+
+    def accept_mode(self, value):
+        """Меняем профиль только по подтверждению от наушников, включая физическую кнопку."""
+        self.mode = value
+        if self.settings.switch(value):
+            self.change()
+
+    def set_quality(self, value):
+        """При смене параметров кодера кратковременно перезапускается WirePlumber."""
+        if self.reloading or value == self.quality:
+            return
+        self.reloading = True
+        self.status()
+
+        def finish(result):
+            """При восстановлении связи вновь читаем параметры аудиовыхода."""
+            self.reloading = False
+            self.quality = ldac.preference()
+            self.tried_ldac = False
+            if isinstance(result, Exception):
+                self.warn("Не удалось изменить LDAC. Проверьте службу WirePlumber 0.4.")
+            else:
+                self.sound = result
+            self.update_bluetooth()
+            self.poll()
+
+        self.perform(lambda: ldac.configure(value), finish, finish, self.audioq)
+
+    def battery_alert(self):
+        """Не повторяем системное уведомление на каждом обновлении индикатора."""
+        if self.alarm.check(self.power) and self.settings.alerts:
+            notice = Gio.Notification.new(f"WH950NB · заряд {self.power}%")
+            notice.set_body("Пора зарядить наушники.")
+            notice.set_icon(Gio.ThemedIcon.new("battery-low-symbolic"))
+            self.send_notification("wh950nb-low", notice)
+
     def update_bluetooth(self):
         """При потере связи забываем старый заряд, текущий режим и номер сеанса."""
 
@@ -643,14 +969,20 @@ class Controller(Gtk.Application):
         connected = bool(prop("Device1", "Connected"))
         batt = prop("Battery1", "Percentage") if connected else None
         self.power = int(batt) if batt is not None and 0 <= batt <= 100 else None
+        self.battery_alert()
         if self.connected != connected:
             self.session += 1
+            self.tried_ldac = False
+            if not connected:
+                self.sound = audio.Sound()
+            self.hardware = features.Status()
+            self.last_details = 0
             self.connected = connected
             self.mode = None
             self.mode_msg = ""
             self.last_mode = 0
             if connected:
-                GLib.timeout_add(950, self.refresh_mode)
+                GLib.timeout_add(950, self.details)
                 GLib.timeout_add(1400, self.poll)
                 GLib.timeout_add(4700, self.poll)
         self.status()
@@ -663,6 +995,16 @@ class Controller(Gtk.Application):
             or time.monotonic() - getattr(self, "last_poll", 0) > 24
         ):
             self.poll()
+        if self.connected and not self.busy and not self.querying:
+            now = time.monotonic()
+            if (
+                self.window.get_visible()
+                and self.window.stack.get_visible_child_name() == "device"
+                and now - self.last_details > 24
+            ):
+                self.details()
+            elif self.settings.separate and now - self.last_mode > 21:
+                self.refresh_mode()
         return True
 
     def poll(self):
@@ -675,6 +1017,23 @@ class Controller(Gtk.Application):
                 """Обнаруживаем заново созданный фильтр и возвращаем сохранённые настройки."""
                 self.checking = False
                 self.sound = result
+                # Одна попытка на подключение, чтобы не спорить с выбором
+                # пользователя в системном меню и не мешать голосовым звонкам.
+                if (
+                    self.connected
+                    and not self.tried_ldac
+                    and not self.reloading
+                    and self.quality != "auto"
+                    and result.raw
+                ):
+                    self.tried_ldac = bool(result.codec)
+                    if result.codec and result.codec != "LDAC":
+                        self.perform(
+                            ldac.prefer_ldac,
+                            lambda _: self.poll(),
+                            lambda _: self.warn("Профиль LDAC недоступен."),
+                            self.audioq,
+                        )
                 # После переподключения wpexec может загрузить граф начала сеанса.
                 # Восстанавливаем правки один раз на каждый новый выход.
                 if not result.ready:
@@ -698,6 +1057,8 @@ class Controller(Gtk.Application):
         """Читаем режим или запускаем его смену с последующей проверкой ответа."""
         if not self.connected:
             return False
+        if self.busy or self.reloading:
+            return False
         if self.querying:
             if mode:
                 self.pending = mode
@@ -716,7 +1077,13 @@ class Controller(Gtk.Application):
             """Игнорируем запоздалый ответ предыдущего сеанса подключения."""
             self.querying = self.writing = False
             if self.session == gen and self.connected:
-                self.mode = value
+                previous = self.mode
+                if value:
+                    self.accept_mode(value)
+                    if value != previous:
+                        self.hardware = replace(self.hardware, mode=value, level=None)
+                        if value == 1:
+                            GLib.timeout_add(450, self.details)
                 self.mode_msg = "" if value else "Нет ответа · повторите"
                 if not value and (mode or force):
                     self.warn(
@@ -728,7 +1095,12 @@ class Controller(Gtk.Application):
             if pending and self.session == gen:
                 self.refresh_mode(pending)
 
-        self.perform(lambda: noise(mode), finish, lambda e: finish(None))
+        self.perform(
+            lambda: noise(mode) if self.session == gen else None,
+            finish,
+            lambda e: finish(None),
+            self.bluetoothq,
+        )
         return False
 
     def connect_device(self):

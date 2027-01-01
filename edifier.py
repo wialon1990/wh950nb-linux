@@ -22,15 +22,26 @@ class ModeError(Exception):
 
 def packet(cmd, payload=b""):
     # В Edifier Connect v2 полезная нагрузка преобразуется побайтно, сумма замыкает кадр.
-    """Собираем кадр только для чтения и четырёх разрешённых режимов группы 43."""
-    if not (
-        cmd == QUERY
-        and not payload
-        or cmd == SET
+    """Собираем кадр только после проверки команды и длины поля данных."""
+    # Даже при ошибке интерфейса нельзя передать команду сброса или обновления.
+    read = cmd in (QUERY, 0xC6, 0xD8, 0xD5, 0x08, 0xD3, 0x7C) and not payload
+    mode = (
+        cmd == SET and len(payload) == 2 and payload[0] == GROUP and payload[1] in MODES
+    )
+    gain = (
+        cmd == SET
+        and len(payload) == 3
+        and payload[:2] == bytes([GROUP, 1])
+        and 1 <= payload[2] <= 8
+    )
+    choices = {0xC4: range(5), 0x09: range(3), 0x7D: range(2)}
+    choice = cmd in choices and len(payload) == 1 and payload[0] in choices[cmd]
+    timer = (
+        cmd == 0xD1
         and len(payload) == 2
-        and payload[0] == GROUP
-        and payload[1] in MODES
-    ):
+        and int.from_bytes(payload, "big") in (5, 10, 15, 20, 30, 60, 90, 120, 180)
+    )
+    if not (read or mode or gain or choice or timer or (cmd == 0xD2 and not payload)):
         raise ValueError("Неизвестная команда")
     buf = bytes((0xAA, 0xEC, cmd, 0, len(payload))) + bytes(x ^ 0xA5 for x in payload)
     return buf + bytes([sum(buf) & 255])

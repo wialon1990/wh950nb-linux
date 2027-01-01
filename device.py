@@ -90,3 +90,28 @@ def current():
     if _selected is None:
         raise RuntimeError("Сначала выберите WH950NB")
     return _selected
+
+
+def firmware(version=None):
+    """Храним последнее реальное показание только в файле текущей пары."""
+    from audio import atomic
+
+    try:
+        data = json.loads(DEVICE.read_text())
+        if data["address"] != current().address:
+            return ""
+        if (
+            version
+            and version != data.get("firmware")
+            and re.fullmatch(r"\d{1,3}\.\d{1,3}\.\d{1,3}", version)
+        ):
+            data["firmware"] = version
+            atomic(DEVICE, json.dumps(data) + "\n")
+        saved_version = data.get("firmware", "")
+        return (
+            saved_version
+            if re.fullmatch(r"\d{1,3}\.\d{1,3}\.\d{1,3}", saved_version)
+            else ""
+        )
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""

@@ -11,13 +11,15 @@ def run():
         return 0
     if "--help" in sys.argv:
         print(
-            "wh950nb [--tray | --toggle | --quit | --choose-device | --version | --check]"
+            "wh950nb [--tray | --device | --toggle | --quit | --choose-device | --version | --check]"
         )
         return 0
     if "--check" in sys.argv:
         import audio
         import indicator
         import edifier
+        import features
+        import ldac
 
         if not all(
             (
@@ -25,6 +27,8 @@ def run():
                 bundle.read("filter.lua.in"),
                 audio.BANDS,
                 edifier.MODES,
+                features.SCENES,
+                ldac.QUALITIES,
                 indicator.render(True, 50),
             )
         ):

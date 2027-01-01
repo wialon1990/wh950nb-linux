@@ -27,6 +27,8 @@ MODULES = (
     "curve",
     "device",
     "edifier",
+    "features",
+    "ldac",
     "indicator",
     "onboarding",
     "setup_filter",
@@ -106,8 +108,8 @@ Maintainer: WH950NB Linux contributors <191754864+wialon1990@users.noreply.githu
 Depends: {DEPS}
 Recommends: gnome-shell-extension-appindicator | plasma-workspace
 Description: Unofficial Edifier WH950NB controls for Ubuntu
- Bluetooth noise modes, battery-aware tray icon and a nine-band
- stereo equalizer for PipeWire. Russian interface.
+ Bluetooth noise modes, LDAC settings, device presets, sleep timer,
+ battery-aware tray icon and nine-band PipeWire equalizer. Russian interface.
 """)
     files = {
         ELF: "bin/wh950nb",
@@ -116,6 +118,18 @@ Description: Unofficial Edifier WH950NB controls for Ubuntu
         ROOT / "LICENSE": "share/doc/wh950nb/copyright",
         ROOT / "README.md": "share/doc/wh950nb/README.md",
     }
+    # Добавляем только иллюстрации и ссылки из README, без локальных снимков.
+    for filename in (
+        "LICENSE",
+        "CHANGELOG.md",
+        "CONTRIBUTING.md",
+        "docs/cover.svg",
+        "docs/charge.svg",
+        "docs/download.svg",
+        "docs/panel.png",
+        "docs/device.png",
+    ):
+        files[ROOT / filename] = "share/doc/wh950nb/" + filename
     for source, target in files.items():
         out = folder / "usr" / target
         out.parent.mkdir(parents=True, exist_ok=True)

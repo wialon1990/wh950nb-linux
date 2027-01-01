@@ -53,6 +53,19 @@ class Settings:
     def __init__(self, data=None):
         """Проверяем число полос, имена профилей и пределы регуляторов."""
         data = data or {}
+        self.alerts = data.get("alerts", True) is True
+        self.separate = data.get("separate", True) is True
+        self.bank = "anc" if data.get("bank") == "anc" else "plain"
+        self.restore(data)
+        # При миграции с 1.0 оба режима наследуют последнюю кривую пользователя.
+        self.banks = {}
+        for key in ("anc", "plain"):
+            self.restore(data.get("banks", {}).get(key, data))
+            self.banks[key] = self.tuning()
+        self.restore(data)
+
+    def restore(self, data):
+        """Загружаем только кривую и усиление, не меняя общие предпочтения."""
         self.profile = data.get("profile", MAIN)
         if self.profile not in NAMES:
             self.profile = MAIN
@@ -80,9 +93,31 @@ class Settings:
         self.custom[band] = bounded(value, -6, 6)
         self.profile = CUSTOM
 
-    def snapshot(self):
-        """Независимая копия для JSON и потока записи."""
+    def tuning(self):
+        """Фиксируем независимую копию регуляторов активного режима."""
         return dict(profile=self.profile, custom=self.custom.copy(), gain=self.gain)
+
+    def switch(self, mode):
+        """Обычный режим и прозрачность используют одну кривую, ANC и ветер другую."""
+        key = "anc" if mode in (1, 3) else "plain"
+        if not self.separate or mode not in (1, 2, 3, 4) or self.bank == key:
+            return False
+        self.banks[self.bank] = self.tuning()
+        self.bank = key
+        self.restore(self.banks[key])
+        return True
+
+    def snapshot(self):
+        """Запоминаем и неактивный профиль для следующего подключения."""
+        banks = {k: dict(v, custom=v["custom"].copy()) for k, v in self.banks.items()}
+        banks[self.bank] = self.tuning()
+        return dict(
+            **self.tuning(),
+            bank=self.bank,
+            banks=banks,
+            alerts=self.alerts,
+            separate=self.separate,
+        )
 
 
 def atomic(path, content):
@@ -162,6 +197,7 @@ class Sound:
     eq: int = 0
     default: int = 0
     codec: str = ""
+    quality: str = ""
     rate: int = 0
     volume: int = 0
     mute: bool = False
@@ -198,6 +234,12 @@ def snapshot():
                     if isinstance(data, str):
                         data = json.loads(data)
                     default = data.get("name", "")
+        if obj["type"].endswith(":Device"):
+            prop = obj["info"]["props"]
+            if prop.get("device.name") == "bluez_card." + current().address.replace(
+                ":", "_"
+            ):
+                info.quality = prop.get("bluez5.a2dp.ldac.quality", "")
         if not obj["type"].endswith(":Node"):
             continue
         node = obj["info"]

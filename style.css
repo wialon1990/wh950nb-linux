@@ -49,3 +49,11 @@ window.deck, .deck { background-color: #101416; color: #f5f3ee; }
 .deck .charge { color: #96eccd; }
 .deck .status { font-size: 13px; font-weight: 500; color: #84dabc; }
 .deck .bar .title { font-weight: 500; font-size: 12px; color: #919fa3; }
+/* Переключение страниц и небольшие группы аппаратных настроек. */
+.deck .bar button.tab { border-radius: 9px; padding: 5px 20px; background: #1a2326; }
+.deck .bar button.tab.chosen { color: #93f6d7; background: #25413a; }
+.deck .bar button.tab:hover { background: #315048; }
+.deck button.option { border-radius: 8px; padding: 7px 4px; }
+.deck button.option label { font-size: 13px; }
+.deck button.option.chosen { background: #85e7c7; color: #112c24; border-color: #85e7c7; }
+.deck scrolledwindow, .deck viewport { background-color: transparent; border: none; }
